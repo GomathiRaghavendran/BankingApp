@@ -1,15 +1,22 @@
 package edu.hyf.BankingApp.DTO;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
+import edu.hyf.BankingApp.Enum.AccountType;
 import lombok.*;
 
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class AccountDTO {
+public class AccountDto {
+
+
     private Long id;
-    @JsonProperty("acct_name")
+
     private String accountHolderName;
+
     private double balance;
+
+    private AccountType accountType;
+
+    private Long customerId;
 }

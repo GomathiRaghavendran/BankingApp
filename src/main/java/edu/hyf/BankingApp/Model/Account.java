@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import lombok.*;
 
+import java.util.List;
+
 
 @Entity
 @Getter
@@ -25,5 +27,13 @@ public class Account {
 
 
     private double balance;
+
+    @ManyToOne
+    @JoinColumn(name = "customer_id")
+    private Customer customer;
+
+    @OneToMany(mappedBy = "account", cascade = CascadeType.ALL,
+            fetch = FetchType.LAZY)
+    private List<Transaction> transactions;
 
 }

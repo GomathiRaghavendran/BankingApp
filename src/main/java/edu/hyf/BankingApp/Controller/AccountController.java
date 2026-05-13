@@ -1,15 +1,13 @@
 package edu.hyf.BankingApp.Controller;
 
 
-import edu.hyf.BankingApp.DTO.AccountDTO;
+import edu.hyf.BankingApp.DTO.AccountDto;
 import edu.hyf.BankingApp.Service.ServiceImp.ServiceImplements;
 import lombok.AllArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.w3c.dom.ls.LSInput;
 
 import java.util.List;
 import java.util.Map;
@@ -35,9 +33,9 @@ public class AccountController {
 
      */
     @PostMapping
-    public ResponseEntity<AccountDTO> createAccount(@RequestBody AccountDTO account){
+    public ResponseEntity<AccountDto> createAccount(@RequestBody AccountDto account){
 
-        AccountDTO createdAccount =
+        AccountDto createdAccount =
                 accountService.createAccount(account);
 
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -59,9 +57,9 @@ public class AccountController {
         - HTTP status code 200 (OK)
 */
     @GetMapping("/{id}")
-    public ResponseEntity<AccountDTO> findById(@PathVariable Long id){
+    public ResponseEntity<AccountDto> findById(@PathVariable Long id){
 
-        AccountDTO accountDTO=accountService.getAccountFindById(id);
+        AccountDto accountDTO=accountService.getAccountFindById(id);
 
         return new ResponseEntity<>(accountDTO,HttpStatus.OK);
     }
@@ -89,9 +87,9 @@ public class AccountController {
  as AccountDTO with HTTP status 200 (OK).
 */
     @PostMapping("/{id}/deposit")
-        public ResponseEntity<AccountDTO> depositAmount(@PathVariable Long id, @RequestBody Map<String, Double> request){
+        public ResponseEntity<AccountDto> depositAmount(@PathVariable Long id, @RequestBody Map<String, Double> request){
         Double amount= request.get("amount");
-        AccountDTO accountDTO=accountService.depositAmount(id, amount);
+        AccountDto accountDTO=accountService.depositAmount(id, amount);
         return new ResponseEntity<>(accountDTO, HttpStatus.OK);
     }
 
@@ -129,9 +127,9 @@ public class AccountController {
     */
 
     @PostMapping("/{id}/withdraw")
-    public ResponseEntity<AccountDTO> withDrawAmount(@PathVariable Long id, @RequestBody Map<String,Double> request){
+    public ResponseEntity<AccountDto> withDrawAmount(@PathVariable Long id, @RequestBody Map<String,Double> request){
         Double amount=request.get("amount");
-        AccountDTO accountDTO=accountService.withDrawAmount(id,amount);
+        AccountDto accountDTO=accountService.withDrawAmount(id,amount);
         return new ResponseEntity<>(accountDTO, HttpStatus.OK);
     }
     /*
@@ -149,11 +147,39 @@ public class AccountController {
 */
 
     @GetMapping()
-    public ResponseEntity<List<AccountDTO>>findAllAccounts(){
-        List<AccountDTO> accountDTO=accountService.getAllAccounts();
+    public ResponseEntity<List<AccountDto>>findAllAccounts(){
+        List<AccountDto> accountDTO=accountService.getAllAccounts();
         return new ResponseEntity<>(accountDTO, HttpStatus.OK);
-
     }
+
+       /*
+    This method fetches all accounts
+    using pagination and sorting.
+
+    Example:
+    /api/accounts?page=0&size=5&sortBy=balance
+    */
+
+    @GetMapping("/api/accounts")
+    public ResponseEntity<Page<AccountDto>> getAllAccounts(
+
+            @RequestParam int page,
+
+            @RequestParam int size,
+
+            @RequestParam String sortBy){
+
+        Page<AccountDto> accounts =
+                accountService.getTheAllAccounts(
+                        page,
+                        size,
+                        sortBy);
+
+        return new ResponseEntity<>(
+                accounts,
+                HttpStatus.OK);
+    }
+
     @DeleteMapping("/{id}/delete")
     public ResponseEntity<String> deleteAccount(@PathVariable Long id){
         accountService.deleteAccount(id);

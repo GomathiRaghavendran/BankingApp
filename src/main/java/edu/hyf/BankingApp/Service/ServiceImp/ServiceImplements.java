@@ -1,11 +1,17 @@
 package edu.hyf.BankingApp.Service.ServiceImp;
-
-import edu.hyf.BankingApp.DTO.AccountDTO;
+import edu.hyf.BankingApp.DTO.AccountDto;
+import edu.hyf.BankingApp.Mapper.AccountMapStruct;
 import edu.hyf.BankingApp.Mapper.AccountMapper;
 import edu.hyf.BankingApp.Model.Account;
 import edu.hyf.BankingApp.Repository.AccountRepository;
 import edu.hyf.BankingApp.Service.AccountService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.data.domain.Page;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -14,19 +20,26 @@ import java.util.stream.Collectors;
 @Service
 public class ServiceImplements implements AccountService  {
     private final AccountRepository accountRepo;
+    private final AccountMapStruct accountMapStruct;
+
+    private static final Logger logger =
+            LoggerFactory.getLogger(ServiceImplements.class);
 
     //Constructor Injection
 
-    public ServiceImplements(AccountRepository accountRepository) {
+    public ServiceImplements(AccountRepository accountRepository, AccountMapStruct accountMapStruct) {
         this.accountRepo = accountRepository;
+        this.accountMapStruct = accountMapStruct;
     }
     /*This method is going to return me a AccountDTO.
-    -But we need to save them as Account in the repository.
+    -But we need to save them as Account in the repository or  Convert AccountDto into Account entity
+    using MapStruct Mapper.
     So, With the help of Mapper class method, converting accountDTO to account
     Now add those account into repository layer.
     My method is going to return me a AccountDTO, so again we use mapper class method to convert Account to AccountDTO
      */
-    public AccountDTO createAccount(AccountDTO accountDTO){
+    public AccountDto createAccount(AccountDto accountDTO){
+        logger.info("Account created successfully");
         Account account= AccountMapper.mapToAccount(accountDTO);
         Account savedAccount=accountRepo.save(account);
         return AccountMapper.mapTOAccountDTO(savedAccount);
@@ -36,9 +49,12 @@ public class ServiceImplements implements AccountService  {
     if id exist, then it would convert account entity into Account DTO
     or else it throws custom exception
      */
-    public AccountDTO getAccountFindById(Long id){
+    public AccountDto getAccountFindById(Long id){
+        logger.debug("Fetching account with id: {}", id);
+
         Account account=accountRepo.findById(id).orElseThrow(() -> new RuntimeException("Account not exist for this particular id"));
         return AccountMapper.mapTOAccountDTO(account);
+
     }
 
    /*This method deposits an amount into an account.
@@ -54,7 +70,7 @@ public class ServiceImplements implements AccountService  {
     Finally, the updated Account entity is converted
     into AccountDTO using the Mapper class and returned.
     */
-    public AccountDTO depositAmount(Long id, Double amount){
+    public AccountDto depositAmount(Long id, Double amount){
         Account account=accountRepo.findById(id).orElseThrow(() -> new RuntimeException("Account not exist for this particular id"));
         account.setBalance(account.getBalance()+amount);
         Account savedAccount=accountRepo.save(account);
@@ -76,14 +92,48 @@ public class ServiceImplements implements AccountService  {
     into AccountDTO using the Mapper class and returned.
     */
 
-    public  AccountDTO withDrawAmount(Long id, Double amount){
-        Account account=accountRepo.findById(id).orElseThrow(() -> new RuntimeException("Account not exist for this particular id"));
+    @Override
+    public AccountDto withDrawAmount(Long id, Double amount){
+
+        logger.info("Withdrawal request for account {}", id);
+
+        Account account = accountRepo.findById(id)
+                .orElseThrow(() -> {
+
+                    logger.error("Account not found with id: {}", id);
+
+                    return new RuntimeException(
+                            "Account not exist for this particular id"
+                    );
+                });
+
         if(account.getBalance() < amount){
+
+            logger.warn(
+                    "Withdrawal failed due to insufficient balance. Account id: {}, Requested amount: {}",
+                    id,
+                    amount
+            );
+
             throw new RuntimeException("Insufficient Balance");
         }
-        account.setBalance(account.getBalance()-amount);
-        Account updatedAccount=accountRepo.save(account);
+
+        account.setBalance(account.getBalance() - amount);
+
+        Account updatedAccount = accountRepo.save(account);
+
+        logger.info("Withdrawal successful for account {}", id);
+
         return AccountMapper.mapTOAccountDTO(updatedAccount);
+    }
+
+    @Override
+    public List<AccountDto> getAllAccounts() {
+        logger.info("Fetching all accounts");
+        List<Account> accounts=accountRepo.findAll();
+
+        return accounts.stream().map(AccountMapper::mapTOAccountDTO).collect(Collectors.toList());
+
     }
 
     /*
@@ -103,13 +153,25 @@ public class ServiceImplements implements AccountService  {
  into a List and returns it.
 */
 
-    public List<AccountDTO> getAllAccounts(){
-        List<Account> accounts=accountRepo.findAll();
-        return accounts.stream().map(account -> AccountMapper.mapTOAccountDTO(account)).collect(Collectors.toList());
+    public Page<AccountDto> getTheAllAccounts(int page,
+                                           int size,
+                                           String sortBy){
+        Pageable pageable =  PageRequest.of(
+                page,
+                size,
+                Sort.by(sortBy));
 
+        Page<Account> accounts =
+                accountRepo.findAll(pageable);
+
+        return accounts.map(
+                AccountMapper::mapTOAccountDTO);
     }
 
+
+
     public void deleteAccount(Long id){
+        logger.info("Account deleted {}", id);
         Account account=accountRepo.findById(id).orElseThrow(() -> new RuntimeException("Account not exist for this particular id"));
         accountRepo.deleteById(id);
     }

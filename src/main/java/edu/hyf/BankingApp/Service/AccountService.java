@@ -1,18 +1,26 @@
 package edu.hyf.BankingApp.Service;
 
-import edu.hyf.BankingApp.DTO.AccountDTO;
+import edu.hyf.BankingApp.DTO.AccountDto;
+import org.springframework.data.domain.Page;
+
 
 import java.util.List;
 
 public interface AccountService {
 
-    AccountDTO createAccount(AccountDTO accountDTO);
-    AccountDTO getAccountFindById(Long id);
+    AccountDto createAccount(AccountDto accountDTO);
+    AccountDto getAccountFindById(Long id);
 
-    AccountDTO depositAmount(Long id, Double amount);
-    AccountDTO withDrawAmount(Long id, Double amount);
+    AccountDto depositAmount(Long id, Double amount);
+    AccountDto withDrawAmount(Long id, Double amount);
 
-    List<AccountDTO> getAllAccounts();
+    //List<AccountDto> getAllAccounts();
+
+    List<AccountDto> getAllAccounts();
+
+    Page<AccountDto> getTheAllAccounts(int page, int size, String keyword);
+
+
 
     void deleteAccount(Long id);
 }

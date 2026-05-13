@@ -1,13 +1,17 @@
 package edu.hyf.BankingApp.Mapper;
 
 
-import edu.hyf.BankingApp.DTO.AccountDTO;
+import edu.hyf.BankingApp.DTO.AccountDto;
 import edu.hyf.BankingApp.Model.Account;
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 
-@Mapper
+@Mapper(componentModel = "spring")
 public interface AccountMapStruct {
 
-    AccountDTO toDTO(Account account);
-    Account toEntity(AccountDTO dto);
+    @Mapping(source = "customer.id", target = "customerId")
+    AccountDto toDTO(Account account);
+
+    @Mapping(target = "customer", ignore = true)
+    Account toEntity(AccountDto dto);
 }
